@@ -10,6 +10,7 @@
 body{background:var(--cream);color:var(--navy)}.wrap{max-width:1100px;margin:auto;padding:34px 20px 80px}.hero{background:var(--navy);color:white;border-radius:28px;padding:32px}.hero h1{font-size:clamp(40px,7vw,72px);line-height:.95;margin:8px 0 14px}.hero p{color:#dce3eb}.eyebrow{font-size:12px;font-weight:900;letter-spacing:.15em;text-transform:uppercase;color:var(--gold)}.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:18px}.card{background:#fff;border:1px solid var(--line);border-radius:20px;padding:22px}.card h2,.card h3{margin-top:0}.links{display:grid;gap:9px}.link{display:block;padding:13px 14px;border:1px solid var(--line);border-radius:12px;text-decoration:none;color:var(--navy);font-weight:800;background:#fffdf8}.link.primary{background:var(--gold);border-color:var(--gold)}.weeks{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.week{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}.week strong{display:block}.week span{font-size:13px;color:var(--muted)}ol{padding-left:20px}li{margin:8px 0}.metric-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.metric{background:#f9f7f2;border:1px solid var(--line);border-radius:13px;padding:12px}.metric label{font-size:12px;font-weight:800;display:block;margin-bottom:5px}.metric input{width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbc5ba;border-radius:9px;font:inherit}.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.sum{background:var(--navy);color:#fff;border-radius:13px;padding:14px}.sum strong{display:block;font-size:24px}.small{font-size:12px;color:var(--muted)}.routine label{display:flex;gap:9px;align-items:flex-start;margin:10px 0}.routine input{margin-top:3px}.decision{border-left:5px solid var(--sage);padding-left:14px}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 12px;font:inherit;cursor:pointer;color:var(--navy)}
 @media(max-width:850px){.grid,.metric-grid,.summary{grid-template-columns:1fr 1fr}.weeks{grid-template-columns:1fr}}
 @media(max-width:560px){.grid,.metric-grid,.summary{grid-template-columns:1fr}}
+.metric input[aria-invalid="true"]{border-color:#9e331d}.field-error,.storage-warning{color:#9e331d}.field-error{display:block;font-size:12px;margin-top:5px}.sum small{display:block;margin-top:6px;line-height:1.4}.sum strong{overflow-wrap:anywhere}
 </style>
 </head>
 <body><main class="wrap">
@@ -43,20 +44,66 @@ body{background:var(--cream);color:var(--navy)}.wrap{max-width:1100px;margin:aut
 <div class="card"><h2>Weekly decision rules</h2><div class="decision"><p><strong>Good reach, weak clicks:</strong> improve CTA/destination clarity before creating more content.</p><p><strong>Clicks, weak sales:</strong> inspect landing-page/product-fit friction; do not automatically increase posting.</p><p><strong>Sales from a topic:</strong> reuse that topic with a new format/angle.</p><p><strong>No signal after 2 full weeks:</strong> change one variable only—hook, CTA, destination, or format.</p><p><strong>Real customer question repeats:</strong> prioritize it over a generic content prompt.</p></div></div>
 </section>
 <section class="card" style="margin-top:16px"><h2>Weekly scorecard</h2><p class="small">Enter what you can verify from platform dashboards, Payhip and/or Stripe. Leave unknown fields blank instead of guessing.</p>
-<div id="metrics"></div><div class="summary"><div class="sum"><span>Total visits</span><strong id="sVisits">0</strong></div><div class="sum"><span>Total clicks</span><strong id="sClicks">0</strong></div><div class="sum"><span>Orders</span><strong id="sOrders">0</strong></div><div class="sum"><span>Gross revenue</span><strong id="sRevenue">$0</strong></div></div>
+<p class="small" id="storageStatus" role="status"></p><div id="metrics"></div><div class="summary" aria-live="polite"><div class="sum"><span>Visits</span><strong id="sVisits">Not entered</strong><small id="sVisitsStatus">0/5 weeks recorded</small></div><div class="sum"><span>Clicks</span><strong id="sClicks">Not entered</strong><small id="sClicksStatus">0/5 weeks recorded</small></div><div class="sum"><span>Orders</span><strong id="sOrders">Not entered</strong><small id="sOrdersStatus">0/5 weeks recorded</small></div><div class="sum"><span>Gross revenue</span><strong id="sRevenue">Not entered</strong><small id="sRevenueStatus">0/5 weeks recorded</small></div></div>
 <div class="toolbar"><button class="btn" id="resetMetrics">Reset metrics</button><a class="btn" href="/launch-dashboard/">Open post checklist</a></div></section>
 <section class="card" style="margin-top:16px"><h2>Campaign guardrails</h2><ol><li>Only the $27 Starter is a live paid product in this campaign.</li><li>Do not invent testimonials, client results, urgency, follower claims or revenue claims.</li><li>Use real examples when available; label fictional examples clearly.</li><li>Do not add a new offer because one post underperforms.</li><li>Judge the campaign after enough traffic and multiple posts—not a single day.</li><li>Keep premium service capped at three clients; product revenue should scale without adding client load.</li></ol></section>
 </main>
 <script>
 const KEY='sss-first1k-command-v1';
-const state=JSON.parse(localStorage.getItem(KEY)||'{}'); state.metrics=state.metrics||{}; state.routine=state.routine||{};
-function save(){localStorage.setItem(KEY,JSON.stringify(state));}
+const kinds=['visits','clicks','orders','revenue'];
+const isObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+let state={metrics:{},routine:{}},storageWritable=true;
+const storageStatus=document.getElementById('storageStatus');
+function storageMessage(message,warning=false){storageStatus.textContent=message;storageStatus.classList.toggle('storage-warning',warning);}
+let stored;
+try{stored=localStorage.getItem(KEY);}catch(error){storageWritable=false;storageMessage('Browser storage is unavailable. Changes will be kept only in this open page and lost when you leave.',true);}
+if(storageWritable){
+ try{
+  const loaded=stored===null?{}:JSON.parse(stored);
+  if(!isObject(loaded)||('metrics'in loaded&&!isObject(loaded.metrics))||('routine'in loaded&&!isObject(loaded.routine)))throw new Error('Invalid saved data');
+  for(const week of Object.values(loaded.metrics||{})){
+   if(!isObject(week)||Object.values(week).some(value=>value!==null&&typeof value!=='string'&&typeof value!=='number'))throw new Error('Invalid saved metrics');
+  }
+  state=loaded;state.metrics=state.metrics||{};state.routine=state.routine||{};
+  storageMessage('Saved only in this browser. Blank fields mean unknown; enter 0 only when verified.');
+ }catch(error){storageWritable=false;storageMessage('Saved data could not be read. The original browser data is untouched. Edits will not be saved; recover the saved data before reloading.',true);}
+}
+function save(){
+ if(!storageWritable)return;
+ try{localStorage.setItem(KEY,JSON.stringify(state));}
+ catch(error){storageWritable=false;storageMessage('Changes could not be saved in this browser. They remain only in this open page; previously saved data is unchanged.',true);}
+}
 const host=document.getElementById('metrics');
 for(let w=1;w<=5;w++){
  const d=document.createElement('div'); d.className='card'; d.style.margin='10px 0';
- d.innerHTML=`<h3>Week ${w}</h3><div class="metric-grid">${['visits','clicks','orders','revenue'].map(k=>`<div class="metric"><label>${k[0].toUpperCase()+k.slice(1)}</label><input inputmode="decimal" data-week="${w}" data-key="${k}" value="${state.metrics[w]?.[k]??''}"></div>`).join('')}</div>`; host.appendChild(d);
+ d.innerHTML=`<h3>Week ${w}</h3><div class="metric-grid">${kinds.map(k=>`<div class="metric"><label for="metric-${w}-${k}">${k[0].toUpperCase()+k.slice(1)}</label><input id="metric-${w}-${k}" inputmode="${k==='revenue'?'decimal':'numeric'}" data-week="${w}" data-key="${k}" aria-describedby="error-${w}-${k}"><span class="field-error" id="error-${w}-${k}"></span></div>`).join('')}</div>`; host.appendChild(d);
+ d.querySelectorAll('[data-week]').forEach(i=>{i.value=state.metrics[w]?.[i.dataset.key]??'';});
 }
-function totals(){let v=0,c=0,o=0,r=0;for(let w=1;w<=5;w++){const m=state.metrics[w]||{};v+=+m.visits||0;c+=+m.clicks||0;o+=+m.orders||0;r+=+m.revenue||0;}sVisits.textContent=v;sClicks.textContent=c;sOrders.textContent=o;sRevenue.textContent='$'+r.toFixed(2);}
+function metricValue(raw,key){
+ const text=String(raw??'').trim();
+ if(text==='')return {missing:true};
+ const value=Number(text);
+ const valid=/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)&&Number.isFinite(value)&&value>=0&&(key==='revenue'||Number.isSafeInteger(value));
+ return valid?{value}:{error:key==='revenue'?'Enter a nonnegative finite amount, such as 27.50.':'Enter a nonnegative whole number within the supported range.'};
+}
+function totals(){
+ for(const key of kinds){
+  let sum=0,recorded=0,invalid=0;
+  for(let w=1;w<=5;w++){
+   const result=metricValue(state.metrics[w]?.[key],key);
+   const input=document.getElementById(`metric-${w}-${key}`);
+   input.setAttribute('aria-invalid',result.error?'true':'false');
+   input.setCustomValidity(result.error||'');
+   document.getElementById(`error-${w}-${key}`).textContent=result.error||'';
+   if(result.error)invalid++;else if(!result.missing){sum+=result.value;recorded++;}
+  }
+  const id='s'+key[0].toUpperCase()+key.slice(1);
+  const overflow=!Number.isFinite(sum)||(key!=='revenue'&&!Number.isSafeInteger(sum));
+  const amount=key==='revenue'?'$'+sum.toFixed(2):String(sum);
+  document.getElementById(id).textContent=overflow?'Unresolved':recorded?(recorded===5?'Total: ':'Subtotal: ')+amount:invalid?'Unresolved':'Not entered';
+  document.getElementById(id+'Status').textContent=`${recorded}/5 weeks recorded`+(invalid?` · Unresolved: ${invalid} invalid ${invalid===1?'entry':'entries'}`:'')+(overflow?' · Unresolved: total exceeds the supported range':'');
+ }
+}
 document.querySelectorAll('[data-week]').forEach(i=>i.addEventListener('input',()=>{const w=i.dataset.week;state.metrics[w]=state.metrics[w]||{};state.metrics[w][i.dataset.key]=i.value;save();totals();}));
 document.querySelectorAll('[data-routine]').forEach(i=>{i.checked=!!state.routine[i.dataset.routine];i.addEventListener('change',()=>{state.routine[i.dataset.routine]=i.checked;save();});});
 clearRoutine.onclick=()=>{state.routine={};save();document.querySelectorAll('[data-routine]').forEach(i=>i.checked=false)};
