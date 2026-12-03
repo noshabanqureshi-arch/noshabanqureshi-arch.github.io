@@ -1,5 +1,7 @@
 # Square Social Studio — $20K Capacity-Aware Revenue Model
 
+> **December 3, 2026 strategy update:** See [AI-first operating plan](AI_AGENCY_OPERATING_PLAN.md) for the current agency positioning, four service packages, pilot priorities and capacity rules. Earlier service pricing and launch assumptions below are historical where inconsistent. The two live digital downloads remain separate. Technical integrations and paid service fulfillment are not yet certified.
+
 Purpose: keep the long-term **CAD $20,000/month gross revenue** target compatible with a small number of service clients and a limited owner workweek.
 
 This is a planning model, not a revenue forecast or guarantee.
