@@ -1,5 +1,7 @@
 # Square Social Studio — AI-Lean Automation Blueprint
 
+> **December 3, 2026 strategy update:** See [AI-first operating plan](AI_AGENCY_OPERATING_PLAN.md) for the current agency positioning, four service packages, pilot priorities and capacity rules. Earlier service pricing and launch assumptions below are historical where inconsistent. The two live digital downloads remain separate. Technical integrations and paid service fulfillment are not yet certified.
+
 Purpose: reduce recurring owner hours by making Square Social Studio an approval-driven system rather than a manually operated social-media business.
 
 ## Core operating rule
