@@ -1,5 +1,7 @@
 # Square Social Studio — Vault MVP Plan
 
+> **Current unified strategy — December 3, 2026:** [Unified AI-first operating plan](AI_AGENCY_OPERATING_PLAN.md) is the source of truth. Digital products are the primary business, six collections share one storefront, AI services are optional and capacity-limited, and planned C$29/month Square Studio Plus supersedes the earlier proposed C$99 Vault. Existing C$27/C$69 downloads remain unchanged. Historical figures, milestones and offers below are not current where inconsistent. No new paid product or membership is activated by this plan.
+
 Purpose: design a recurring offer that creates meaningful monthly value for small-business owners without becoming a second high-volume client-service business for the owner.
 
 ## Position
